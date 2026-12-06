@@ -1,0 +1,39 @@
+name: Build PanVK
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Download source from release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo "${{ github.repository }}" --pattern '*.zip' --dir src-zip
+          mkdir src && unzip -q src-zip/*.zip -d src
+          D=$(dirname "$(find src -name build.sh | head -1)")
+          echo "SRC=$D" >> $GITHUB_ENV
+      - name: Install LLVM 21 and tools
+        run: |
+          wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key | sudo tee /etc/apt/trusted.gpg.d/apt.llvm.org.asc >/dev/null
+          echo "deb http://apt.llvm.org/noble/ llvm-toolchain-noble-21 main" | sudo tee /etc/apt/sources.list.d/llvm21.list
+          sudo apt-get update
+          sudo apt-get install -y meson ninja-build glslang-tools pkg-config python3-mako python3-packaging python3-yaml llvm-21-dev libclang-21-dev clang-21 libclc-21-dev libllvmspirvlib-21-dev
+          sudo update-alternatives --install /usr/bin/llvm-config llvm-config /usr/bin/llvm-config-21 100
+          sudo update-alternatives --install /usr/bin/clang clang /usr/bin/clang-21 100
+      - name: Set up Android NDK r29
+        id: ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r29
+      - name: Build
+        working-directory: ${{ env.SRC }}
+        run: |
+          chmod +x build.sh
+          ./build.sh "${{ steps.ndk.outputs.ndk-path }}"
+      - name: Upload driver package
+        uses: actions/upload-artifact@v4
+        with:
+          name: panvk-driver
+          path: ${{ env.SRC }}/dist/*.zip
