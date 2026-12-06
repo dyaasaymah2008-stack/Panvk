@@ -14,14 +14,25 @@ jobs:
           mkdir src && unzip -q src-zip/*.zip -d src
           D=$(dirname "$(find src -name build.sh | head -1)")
           echo "SRC=$D" >> $GITHUB_ENV
-      - name: Install LLVM 21 and tools
+      - name: Install LLVM and tools
         run: |
-          wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key | sudo tee /etc/apt/trusted.gpg.d/apt.llvm.org.asc >/dev/null
-          echo "deb http://apt.llvm.org/noble/ llvm-toolchain-noble-21 main" | sudo tee /etc/apt/sources.list.d/llvm21.list
           sudo apt-get update
-          sudo apt-get install -y meson ninja-build glslang-tools pkg-config python3-mako python3-packaging python3-yaml llvm-21-dev libclang-21-dev clang-21 libclc-21-dev libllvmspirvlib-21-dev
-          sudo update-alternatives --install /usr/bin/llvm-config llvm-config /usr/bin/llvm-config-21 100
-          sudo update-alternatives --install /usr/bin/clang clang /usr/bin/clang-21 100
+          V=""
+          for v in 21 20 19 18; do
+            if apt-cache show llvm-$v-dev libclang-$v-dev clang-$v libclc-$v-dev libllvmspirvlib-$v-dev >/dev/null 2>&1; then V=$v; break; fi
+          done
+          if [ -z "$V" ]; then
+            wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key | sudo tee /etc/apt/trusted.gpg.d/apt.llvm.org.asc >/dev/null
+            echo "deb http://apt.llvm.org/noble/ llvm-toolchain-noble-21 main" | sudo tee /etc/apt/sources.list.d/llvm21.list
+            sudo apt-get update
+            for v in 21 20 19 18; do
+              if apt-cache show llvm-$v-dev libclang-$v-dev clang-$v libclc-$v-dev libllvmspirvlib-$v-dev >/dev/null 2>&1; then V=$v; break; fi
+            done
+          fi
+          echo "Using LLVM $V"
+          sudo apt-get install -y meson ninja-build glslang-tools pkg-config python3-mako python3-packaging python3-yaml llvm-$V-dev libclang-$V-dev clang-$V libclc-$V-dev libllvmspirvlib-$V-dev
+          sudo update-alternatives --install /usr/bin/llvm-config llvm-config /usr/bin/llvm-config-$V 100
+          sudo update-alternatives --install /usr/bin/clang clang /usr/bin/clang-$V 100
       - name: Set up Android NDK r29
         id: ndk
         uses: nttld/setup-ndk@v1
