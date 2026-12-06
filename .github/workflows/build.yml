@@ -19,15 +19,11 @@ jobs:
           sudo apt-get update
           V=""
           for v in 21 20 19 18; do
-            if apt-cache show llvm-$v-dev libclang-$v-dev clang-$v libclc-$v-dev libllvmspirvlib-$v-dev >/dev/null 2>&1; then V=$v; break; fi
+            if sudo apt-get install -s -y llvm-$v-dev libclang-$v-dev clang-$v libclc-$v-dev libllvmspirvlib-$v-dev >/dev/null 2>&1; then V=$v; break; fi
           done
           if [ -z "$V" ]; then
-            wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key | sudo tee /etc/apt/trusted.gpg.d/apt.llvm.org.asc >/dev/null
-            echo "deb http://apt.llvm.org/noble/ llvm-toolchain-noble-21 main" | sudo tee /etc/apt/sources.list.d/llvm21.list
-            sudo apt-get update
-            for v in 21 20 19 18; do
-              if apt-cache show llvm-$v-dev libclang-$v-dev clang-$v libclc-$v-dev libllvmspirvlib-$v-dev >/dev/null 2>&1; then V=$v; break; fi
-            done
+            echo "No complete LLVM set found"
+            exit 1
           fi
           echo "Using LLVM $V"
           sudo apt-get install -y meson ninja-build glslang-tools pkg-config python3-mako python3-packaging python3-yaml llvm-$V-dev libclang-$V-dev clang-$V libclc-$V-dev libllvmspirvlib-$V-dev
