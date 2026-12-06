@@ -38,11 +38,13 @@ jobs:
           ndk-version: r29
       - name: Build
         working-directory: ${{ env.SRC }}
+        env:
+          GRALLOC: "0"
         run: |
           chmod +x build.sh
           ./build.sh "${{ steps.ndk.outputs.ndk-path }}"
       - name: Upload driver package
         uses: actions/upload-artifact@v4
         with:
-          name: panvk-driver
+          name: panvk-driver-nogralloc
           path: ${{ env.SRC }}/dist/*.zip
